@@ -14,15 +14,14 @@ from sentinel.ui.tables import print_updates_table, print_audit_table, print_ana
 from sentinel.ui.panels import print_aur_review
 from sentinel.core.updates import fetch_updates
 from sentinel.core.changelog import get_changelog, get_links
-from sentinel.core.osv import query_osv
-from sentinel.core.security import run_arch_audit
+from sentinel.core.security import run_arch_audit, get_audit_map
 from sentinel.core.aur import get_aur_info
 from sentinel.llm.gemini import generate
 from sentinel.llm.prompts import AUR_PROMPT, AUDIT_PROMPT, BATCH_UPDATE_PROMPT
 from sentinel.llm.parser import parse_audit, parse_batch
 from sentinel.models import Analysis
 from sentinel.utils.version import calculate_risk, auto_summary
-from sentinel.utils.shell import run as sh_run
+from sentinel.utils.shell import run as sh_run, available as sh_available
 from sentinel.utils.logger import set_verbose
 
 app = typer.Typer(help="Arch Linux Update Intelligence CLI")
@@ -45,7 +44,7 @@ def _notify(analyses: list[Analysis]) -> None:
         return
     names = ", ".join(a.package for a in bad)
     msg = f"{len(bad)} high-risk update(s): {names}"
-    if sh_run(["which", "notify-send"])[0] == 0:
+    if sh_available("notify-send"):
         subprocess.run(["notify-send", "-u", "critical", "Sentinel", msg], check=False)
     else:
         console.print("\a", end="")  # terminal bell
@@ -55,6 +54,7 @@ def _collect_analyses(updates: list, ai: bool) -> list[Analysis]:
     """Fetch CVEs, changelogs, optionally call Gemini, return Analysis list."""
     all_cves: dict[str, list] = {}
     pkg_data: list[str] = []
+    audit_map = get_audit_map()
 
     with Progress(
         SpinnerColumn(),
@@ -67,7 +67,7 @@ def _collect_analyses(updates: list, ai: bool) -> list[Analysis]:
         task = progress.add_task("Scanning…", total=len(updates) + (1 if ai else 0))
         for u in updates:
             progress.update(task, description=f"Checking {u.name}…")
-            cves = query_osv(u.name, u.current)
+            cves = audit_map[u.name].cves if u.name in audit_map else []
             all_cves[u.name] = cves
             if ai:
                 changelog = get_changelog(u.name, u.available)
@@ -148,7 +148,8 @@ def package(
 
     with spinner(f"Fetching info for {name}…"):
         aur_info = get_aur_info(name)
-        cves = query_osv(name, "")
+        audit_map = get_audit_map()
+        cves = audit_map[name].cves if name in audit_map else []
 
     result: dict = {}
     if ai:
@@ -263,4 +264,4 @@ def update(ai: AI = False) -> None:
         raise typer.Exit()
 
     console.print()
-    sh_run(["sudo", "pacman", "-Syu"])
+    sh_run(["sudo", "pacman", "-Syu"], interactive=True)

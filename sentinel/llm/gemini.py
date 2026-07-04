@@ -1,4 +1,5 @@
 from __future__ import annotations
+import json
 import httpx
 from sentinel.config import GEMINI_API_KEY, GEMINI_MODEL
 
@@ -19,4 +20,9 @@ def generate(prompt: str) -> str:
         resp.raise_for_status()
         return resp.json()["candidates"][0]["content"]["parts"][0]["text"]
     except Exception as e:
-        return f'{{"summary":"Gemini error: {e}","risk":"UNKNOWN","important_changes":[],"recommendation":"Check API key and connectivity."}}'
+        return json.dumps({
+            "summary": f"Gemini error: {e}",
+            "risk": "UNKNOWN",
+            "important_changes": [],
+            "recommendation": "Check API key and connectivity.",
+        })

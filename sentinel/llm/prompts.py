@@ -1,19 +1,5 @@
 from __future__ import annotations
 
-UPDATE_PROMPT = """\
-You are an Arch Linux package analyst. Summarize the following update.
-
-Package: {package}
-Old Version: {old}
-New Version: {new}
-GitHub Release Notes:
-{release_notes}
-Known CVEs:
-{cves}
-
-Output JSON only:
-{{"summary":"","risk":"LOW|MEDIUM|HIGH|CRITICAL","important_changes":[],"recommendation":""}}"""
-
 AUR_PROMPT = """\
 You are an Arch Linux security analyst reviewing an AUR package.
 

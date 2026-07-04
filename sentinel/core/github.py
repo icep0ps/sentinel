@@ -10,7 +10,7 @@ def get_release_notes(repo: str, tag: str) -> str:
     """Fetch GitHub release notes for owner/repo at a given tag."""
     key = f"gh_{repo}_{tag}".replace("/", "_")
     cached = _cache.get(key)
-    if cached is not None:
+    if cached is not _cache.MISSING:
         return cached  # type: ignore[return-value]
 
     url = f"https://api.github.com/repos/{repo}/releases/tags/{tag}"
@@ -29,7 +29,7 @@ def search_repo(package: str) -> str:
     """Try to find the GitHub repo slug for a package name. Returns 'owner/repo' or ''."""
     key = f"gh_search_{package}"
     cached = _cache.get(key)
-    if cached is not None:
+    if cached is not _cache.MISSING:
         return cached  # type: ignore[return-value]
 
     try:

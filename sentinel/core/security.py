@@ -13,16 +13,17 @@ _SEVERITY_MAP = {
 _ORDER = ["UNKNOWN", "LOW", "MEDIUM", "HIGH", "CRITICAL"]
 
 
-def run_arch_audit() -> list[AuditResult]:
+def get_audit_map() -> dict[str, AuditResult]:
+    """Return {package: AuditResult} for all packages arch-audit flags as vulnerable."""
     if not available("arch-audit"):
-        return []
+        return {}
     _, stdout, _ = run(["arch-audit", "--json"])
     if not stdout:
-        return []
+        return {}
     try:
         advisories = json.loads(stdout)
     except Exception:
-        return []
+        return {}
 
     pkg_map: dict[str, AuditResult] = {}
     for adv in advisories:
@@ -45,4 +46,8 @@ def run_arch_audit() -> list[AuditResult]:
         for cve in result.cves:
             cve.cvss = fetch_cvss(cve.id)
 
-    return list(pkg_map.values())
+    return pkg_map
+
+
+def run_arch_audit() -> list[AuditResult]:
+    return list(get_audit_map().values())

@@ -11,8 +11,8 @@ _PKGBUILD_URL = "https://aur.archlinux.org/cgit/aur.git/plain/PKGBUILD?h={pkg}"
 def get_aur_info(package: str) -> AURInfo | None:
     key = f"aur_{package}"
     cached = _cache.get(key)
-    if cached:
-        return AURInfo(**cached)
+    if cached is not _cache.MISSING:
+        return AURInfo(**cached) if cached else None
 
     try:
         resp = httpx.get(_AUR_RPC, params={"arg[]": package}, timeout=10)
